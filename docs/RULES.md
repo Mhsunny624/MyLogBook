@@ -52,7 +52,7 @@ Monthly block and duty totals use **UTC**, as the Biman payroll does. A sector f
 | Contractual, under 3 years | USD 1,000 | USD 14 |
 
 - **Service length** = completed years from the joining date to the last day of the month (`serviceYears`).
-- **Long-stay waiver:** if one trip ending in the month lasted more than 5 days, 10 shortfall hours are waived. More than 10 days waives 20 hours.
+- **No long-stay waiver:** the target is always the full minimum (70 hours); every hour short is deducted, however long the trips were. Confirmed by the Oct and Nov 2026 statements.
 - The deduction assumes the crew member was rostered for 70 h. Hours lost to cancellations, re-routing, aircraft change, company training or VVIP duty should not be deducted. The app can't know these, so the card shows a note.
 
 ## 6. Incidental allowance (USD) (`domain/pay/Trips.kt`, `incidentalForMonth`)

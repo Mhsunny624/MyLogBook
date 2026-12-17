@@ -58,23 +58,10 @@ fun incidentalForMonth(trips: List<Trip>, year: Int, month0: Int, perDay: Double
     return IncidentalResult(awayMs / MIN_MS, awayMs.toDouble() / DAY_MS * perDay, count, estimated, shuttles)
 }
 
-/** Long stay waiver for a month: > 10 days away in one trip = 20 h, > 5 days = 10 h. */
-fun longStayWaiverHours(trips: List<Trip>, year: Int, month0: Int): Int {
-    val (monthStart, monthEnd) = monthBoundsUtc(year, month0)
-    return trips.filter { it.end in monthStart until monthEnd }.maxOfOrNull {
-        when {
-            it.durationMs > 10 * DAY_MS -> 20
-            it.durationMs > 5 * DAY_MS -> 10
-            else -> 0
-        }
-    } ?: 0
-}
-
 data class UsdEstimate(
     val flyMins: Int,
     val minHours: Int,
     val rate: OverseasRate,
-    val waiverHours: Int,
     val overseas: Double,
     val previousIncidental: IncidentalResult,
     val currentIncidental: IncidentalResult,
@@ -95,13 +82,10 @@ fun estimateUsd(
 ): UsdEstimate {
     val scan = buildTrips(logs, homeBase)
     val rate = overseasRate(rates, year, month0)
-    val waiver = longStayWaiverHours(scan.trips, year, month0)
+    // No long-stay waiver: every hour above or below the minimum counts (matches the Oct/Nov 2026
+    // statements; the user confirmed the target is always 70 hours).
     val diffHours = flyMins / 60.0 - rates.minHours
-    val overseas = if (diffHours >= 0) {
-        rate.monthly + diffHours * rate.hourly
-    } else {
-        rate.monthly - max(0.0, -diffHours - waiver) * rate.hourly
-    }.coerceAtLeast(0.0)
+    val overseas = (rate.monthly + diffHours * rate.hourly).coerceAtLeast(0.0)
 
     val prevYear = if (month0 == 0) year - 1 else year
     val prevMonth0 = if (month0 == 0) 11 else month0 - 1
@@ -117,7 +101,7 @@ fun estimateUsd(
     val monthEndMissing = monthEndFlightsMissingTimes(logs, year, month0)
 
     return UsdEstimate(
-        flyMins, rates.minHours, rate, waiver, overseas, previous, current, total, rounded,
+        flyMins, rates.minHours, rate, overseas, previous, current, total, rounded,
         rates.usdRoundStep, incomplete, monthEndMissing
     )
 }

@@ -132,7 +132,6 @@ private fun UsdPayCard(e: UsdEstimate, month0: Int, groundedDays: Int = 0, dhcMi
                 append(" → ${hm(diffMins.toLong())} above ${e.minHours} × USD ${plain(e.rate.hourly)}")
             } else {
                 append(" → ${hm(-diffMins.toLong())} below ${e.minHours}")
-                if (e.waiverHours > 0) append(", ${e.waiverHours} hrs long-stay waiver")
                 append(" × USD ${plain(e.rate.hourly)} deducted")
             }
             append("\nBase USD ${plain(e.rate.monthly)} for ${e.minHours} hrs • ${e.rate.basis}")
@@ -214,14 +213,12 @@ private fun TakaPayCard(t: TakaEstimate, tkPerHour: Double, hrPct: Double, speci
 
 /**
  * Flying hours against the monthly minimum (70 h by default) with a progress bar, so a shortfall
- * is visible before the month ends. A long-stay waiver lowers the hours needed.
+ * is visible before the month ends. The target is always the full minimum (no long-stay waiver).
  */
 @Composable
 private fun HoursProgressCard(e: UsdEstimate, year: Int, month0: Int) {
     val flown = e.flyMins
-    // Once the full minimum is flown the long-stay waiver no longer matters: show the real target.
-    val waiverUsed = e.waiverHours > 0 && flown < e.minHours * 60
-    val targetMins = (e.minHours - if (waiverUsed) e.waiverHours else 0).coerceAtLeast(0) * 60
+    val targetMins = e.minHours * 60
     val reached = flown >= targetMins
     val now = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
     val isCurrentMonth = now.get(java.util.Calendar.YEAR) == year && now.get(java.util.Calendar.MONTH) == month0
@@ -263,9 +260,6 @@ private fun HoursProgressCard(e: UsdEstimate, year: Int, month0: Int) {
             },
             fontWeight = FontWeight.SemiBold
         )
-        if (waiverUsed) {
-            PayNote("Target lowered from ${e.minHours} hrs by the ${e.waiverHours} hrs long-stay waiver.")
-        }
     }
 }
 

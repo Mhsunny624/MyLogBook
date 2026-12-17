@@ -89,14 +89,13 @@ class PayCalculatorTest {
     }
 
     @Test
-    fun longStay_waivesTenShortfallHours() {
+    fun longTrip_hasNoWaiver_everyShortHourIsDeducted() {
         val longTrip = listOf(
             sector(10, "05/06/2030", "DAC", "LHR", "0100", "1300", "1200"),
             sector(11, "11/06/2030", "LHR", "DAC", "1000", "2000", "1000")
         )
         val usd = estimateUsd(longTrip, "DAC", 2030, 5, 55 * 60, rates())
-        assertEquals(10, usd.waiverHours)
-        assertEquals(1395.0, usd.overseas, 0.001)      // 1500 - (15 - 10) x 21
+        assertEquals(1185.0, usd.overseas, 0.001)      // 1500 - 15 x 21: a 6-day trip waives nothing
     }
 
     @Test

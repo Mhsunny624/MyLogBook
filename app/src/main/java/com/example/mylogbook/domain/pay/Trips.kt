@@ -1,6 +1,6 @@
 /*
  * Turns logbook sectors into trips away from base (Block Off at base -> Block On at base),
- * used by the incidental allowance and the long-stay waiver.
+ * used by the incidental allowance.
  */
 package com.example.mylogbook.domain.pay
 
