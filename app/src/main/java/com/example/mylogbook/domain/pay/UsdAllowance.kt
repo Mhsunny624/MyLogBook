@@ -1,11 +1,11 @@
 /*
  * USD statement estimate: overseas allowance (70-hour rule) plus the previous month's
- * incidental allowance, rounded up to the next USD 5. See docs/RULES.md.
+ * incidental allowance, rounded to the nearest whole USD (Biman pays whole dollars). See docs/RULES.md.
  */
 package com.example.mylogbook.domain.pay
 
 import com.example.mylogbook.data.FlightLog
-import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -93,7 +93,7 @@ fun estimateUsd(
     val current = incidentalForMonth(scan.trips, year, month0, rates.incidentalPerDay)
 
     val total = overseas + previous.usd
-    val rounded = if (rates.usdRoundStep > 0) ceil(total / rates.usdRoundStep - 1e-9) * rates.usdRoundStep else total
+    val rounded = roundUsd(total, rates.usdRoundStep)
 
     val (windowStart, windowEnd) = monthBoundsUtc(prevYear, prevMonth0).first to monthBoundsUtc(year, month0).second
     val incomplete = scan.incompleteDays.count { it in (windowStart - DAY_MS) until windowEnd }
@@ -125,3 +125,10 @@ private fun hasClockTime(value: String): Boolean {
     val digits = value.filter { it.isDigit() }
     return digits.length == 4 && com.example.mylogbook.domain.duty.isValidTime(digits)
 }
+
+/**
+ * Rounds the statement total to the nearest [step] (USD 1 = whole dollars, as Biman pays:
+ * 503.88 -> 504, 1,790.98 -> 1,791). 0 = no rounding.
+ */
+fun roundUsd(total: Double, step: Double): Double =
+    if (step > 0) floor(total / step + 0.5 + 1e-9) * step else total

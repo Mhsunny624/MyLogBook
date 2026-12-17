@@ -66,7 +66,7 @@ Monthly block and duty totals use **UTC**, as the Biman payroll does. A sector f
 
 ## 7. USD statement total
 
-Total = overseas allowance for the month + incidental earned in the previous month. **No rounding is applied for now.** Past statements fit rounding to the nearest USD 5, but this is to be confirmed from the latest documents. A rounding step can be set in Pay Settings (0 = off).
+Total = overseas allowance for the month + incidental earned in the previous month. The total is **rounded to the nearest whole USD**, as Biman pays (Oct 2026: 503.88 → 504; Nov 2026: 1,790.98 → 1,791). The step can be changed in Pay Settings (0 = off).
 
 ## 8. Taka payslip (`domain/pay/TakaPayroll.kt`)
 

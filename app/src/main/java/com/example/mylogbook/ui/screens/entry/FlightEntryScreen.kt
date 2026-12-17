@@ -348,7 +348,7 @@ fun FlightEntryScreen(onSaveSuccess: (String) -> Unit, vm: FlightLogViewModel, o
                     },
                     text = {
                         Text(
-                            when (title) { "Document" -> "Documents"; "Health Card" -> "Health"; else -> title },
+                            when (title) { "Document" -> "Docs"; "Health Card" -> "Health"; else -> title },
                             fontSize = 11.sp, maxLines = 1, softWrap = false
                         )
                     },

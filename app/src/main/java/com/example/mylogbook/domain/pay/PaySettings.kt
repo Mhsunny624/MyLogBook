@@ -19,7 +19,7 @@ val PAY_DEFAULTS: Map<String, String> = linkedMapOf(
     "pay_oa_hourly" to "",    // blank = Biman rate by crew type / service length
     "pay_min_hours" to "70",
     "pay_incidental_day" to "12",
-    "pay_round_step" to "0",   // 0 = no rounding (rule to be confirmed from latest documents)
+    "pay_round_step" to "1",   // nearest whole USD, confirmed by the Oct/Nov 2026 statements (0 = off)
     "pay_flying_tk_hr" to "160",
     "pay_hr_pct" to "55",
     "pay_special_pct" to "15",
@@ -108,9 +108,19 @@ fun serviceYears(joiningDate: String, year: Int, month0: Int): Int? {
  * the rule is confirmed. Runs once (flag "pay_round_reset_v1"); a value the user sets later is kept.
  */
 fun migratePayPrefs(prefs: SharedPreferences) {
-    if (prefs.getBoolean("pay_round_reset_v1", false)) return
-    prefs.edit {
-        if (prefs.getString("pay_round_step", null) == "5") putString("pay_round_step", "0")
-        putBoolean("pay_round_reset_v1", true)
+    if (!prefs.getBoolean("pay_round_reset_v1", false)) {
+        prefs.edit {
+            if (prefs.getString("pay_round_step", null) == "5") putString("pay_round_step", "0")
+            putBoolean("pay_round_reset_v1", true)
+        }
+    }
+    // 1.0.11: statements confirmed whole-dollar rounding, so installs left on "off" (the old
+    // default) switch to the nearest USD 1 once. A value the user sets later is kept.
+    if (!prefs.getBoolean("pay_round_nearest_v1", false)) {
+        prefs.edit {
+            val step = prefs.getString("pay_round_step", null)
+            if (step == null || step == "0" || step.isBlank()) putString("pay_round_step", "1")
+            putBoolean("pay_round_nearest_v1", true)
+        }
     }
 }

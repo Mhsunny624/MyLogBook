@@ -77,7 +77,7 @@ class PayCalculatorTest {
         assertEquals(1605.0, usd.overseas, 0.001)      // 1500 + 5 x 21
         assertEquals(20.0, usd.previousIncidental.usd, 0.001)
         assertEquals(1625.0, usd.total, 0.001)
-        assertEquals(1625.0, usd.rounded, 0.001)       // no rounding by default
+        assertEquals(1625.0, usd.rounded, 0.001)       // already a whole dollar
     }
 
     @Test
@@ -85,7 +85,15 @@ class PayCalculatorTest {
         val usd = estimateUsd(logs, "DAC", 2030, 4, 60 * 60 + 30, rates())
         assertEquals(1300.5, usd.overseas, 0.001)      // 1500 - 9.5 x 21
         assertEquals(1306.5, usd.total, 0.001)         // + April incidental 6.00
-        assertEquals(1306.5, usd.rounded, 0.001)
+        assertEquals(1307.0, usd.rounded, 0.001)       // nearest whole USD
+    }
+
+    @Test
+    fun usdTotal_roundsToNearestWholeDollar_likeTheStatements() {
+        assertEquals(504.0, roundUsd(503.88, 1.0), 0.001)
+        assertEquals(1791.0, roundUsd(1790.98, 1.0), 0.001)
+        assertEquals(1791.0, roundUsd(1791.34, 1.0), 0.001)
+        assertEquals(1791.34, roundUsd(1791.34, 0.0), 0.001)   // 0 = off
     }
 
     @Test
