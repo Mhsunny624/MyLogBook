@@ -25,8 +25,8 @@ android {
         minSdk = 23
         targetSdk = 37
         // Bump both for every GitHub release (versionCode must always increase).
-        versionCode = 12
-        versionName = "1.0.11"
+        versionCode = 13
+        versionName = "1.0.12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

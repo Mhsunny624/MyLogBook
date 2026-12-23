@@ -87,6 +87,9 @@ import androidx.compose.ui.unit.sp
 import com.example.mylogbook.data.FlightLog
 import com.example.mylogbook.data.TRAINING_OPTIONS
 import com.example.mylogbook.domain.duty.BlockField
+import com.example.mylogbook.domain.route.RouteLeg
+import com.example.mylogbook.domain.route.returnFlightNo
+import com.example.mylogbook.domain.route.routingsFor
 import com.example.mylogbook.domain.duty.fillBlockTimes
 import com.example.mylogbook.domain.duty.isBlockDuration
 import com.example.mylogbook.domain.duty.calculateClaimOffForDay
@@ -121,7 +124,11 @@ data class ChainedSector(
     /** Which of Block off / Block on / Block time the app filled in (form only, not saved). */
     var autoField: BlockField = BlockField.NONE,
     /** +1 / -1 when the filled-in time is on the next / previous UTC day. */
-    var autoDayShift: Int = 0
+    var autoDayShift: Int = 0,
+    /** Airports filled in from the flight number (form only, not saved); typing over them clears it. */
+    var autoRoute: Boolean = false,
+    /** Sector added because the same flight number continues (e.g. BG202 LHR→ZYL→DAC). */
+    var autoAdded: Boolean = false
 )
 
 @SuppressLint("DefaultLocale")
@@ -278,6 +285,44 @@ fun FlightEntryScreen(onSaveSuccess: (String) -> Unit, vm: FlightLogViewModel, o
     fun updateAutoDutyTime(on: String, off: String) {
         val calculated = calculateTimeDifference(on, off)
         if (calculated != null) totalDutyTime = calculated
+    }
+
+    // ---- Flight number -> airports, learned from the logbook (domain/route/FlightRoutes.kt).
+    // Sector 1 picks the most recent routing; later sectors only routings from their departure.
+    fun routeOptions(index: Int, flightNo: String): List<List<RouteLeg>> {
+        val s = sectors[index]
+        val from = if (index == 0 && (s.autoRoute || s.departure.isBlank())) "" else s.departure
+        return routingsFor(flightHistory, flightNo, from)
+    }
+    fun applyRouting(index: Int, flightNo: String, routing: List<RouteLeg>?) {
+        val s = sectors[index]
+        // Sectors this flight number added earlier are replaced.
+        if (s.autoRoute) while (index + 1 < sectors.size && sectors[index + 1].autoAdded) sectors.removeAt(index + 1)
+        if (routing == null) {
+            sectors[index] = if (s.autoRoute)
+                s.copy(flightNo = flightNo, departure = if (index == 0) "" else s.departure, arrival = "", autoRoute = false)
+            else s.copy(flightNo = flightNo)
+            return
+        }
+        val first = routing.first()
+        sectors[index] = s.copy(
+            flightNo = flightNo,
+            departure = if (index == 0) first.departure else s.departure,
+            arrival = first.arrival, autoRoute = true, autoAdded = s.autoAdded
+        )
+        if (index + 1 < sectors.size) {
+            sectors[index + 1] = sectors[index + 1].copy(departure = first.arrival)
+        } else {
+            routing.drop(1).forEach { leg ->
+                sectors.add(ChainedSector(flightNo = flightNo, departure = leg.departure, arrival = leg.arrival, autoRoute = true, autoAdded = true))
+            }
+        }
+    }
+    fun editFlightNo(index: Int, flightNo: String) {
+        val s = sectors[index]
+        // Never overwrite airports the user typed; auto-filled ones follow the flight number.
+        if (s.autoRoute || s.arrival.isBlank()) applyRouting(index, flightNo, routeOptions(index, flightNo).firstOrNull())
+        else sectors[index] = s.copy(flightNo = flightNo)
     }
 
     // Any two of Block off / Block on / Block time fill in the third (domain/duty/BlockFill.kt).
@@ -581,24 +626,39 @@ fun FlightEntryScreen(onSaveSuccess: (String) -> Unit, vm: FlightLogViewModel, o
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                                 FlightNumberField(
                                                     value = sector.flightNo,
-                                                    onValueChange = { sectors[index] = sector.copy(flightNo = it) },
+                                                    onValueChange = { editFlightNo(index, it) },
                                                     modifier = Modifier.weight(1.6f)
                                                 )
                                                 if (index == 0) {
-                                                    AirportAutoCompleteTextField(label = "From", value = sector.departure, isError = false, onValueChange = { sectors[index] = sector.copy(departure = it) }, modifier = Modifier.weight(1f))
+                                                    AirportAutoCompleteTextField(label = if (sector.autoRoute) "From (auto)" else "From", value = sector.departure, isError = false, onValueChange = { sectors[index] = sector.copy(departure = it, autoRoute = false) }, modifier = Modifier.weight(1f))
                                                 } else {
                                                     DenseOutlinedTextField(value = sector.departure, onValueChange = {}, readOnly = true, label = "From", modifier = Modifier.weight(1f))
                                                 }
                                                 AirportAutoCompleteTextField(
-                                                    label = "To", value = sector.arrival, isError = false,
+                                                    label = if (sector.autoRoute) "To (auto)" else "To", value = sector.arrival, isError = false,
                                                     onValueChange = { newVal ->
                                                         // Fill the flight number from the last time you flew this route.
                                                         val suggested = if (sector.flightNo.isBlank() && newVal.length == 3) lastFlightNo(sector.departure, newVal) else ""
-                                                        sectors[index] = sector.copy(arrival = newVal, flightNo = sector.flightNo.ifBlank { suggested })
+                                                        sectors[index] = sector.copy(arrival = newVal, flightNo = sector.flightNo.ifBlank { suggested }, autoRoute = false)
                                                         if (index + 1 < sectors.size) sectors[index + 1] = sectors[index + 1].copy(departure = newVal)
                                                     },
                                                     modifier = Modifier.weight(1f)
                                                 )
+                                            }
+                                            // Same flight number, other routings you have flown: tap to switch.
+                                            if (sector.autoRoute) {
+                                                val options = routeOptions(index, sector.flightNo)
+                                                if (options.size > 1) {
+                                                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                        Text("Also flown:", fontSize = 11.sp, color = Color.Gray)
+                                                        options.drop(1).forEach { r ->
+                                                            AssistChip(
+                                                                onClick = { applyRouting(index, sector.flightNo, r) },
+                                                                label = { Text((listOf(r.first().departure) + r.map { it.arrival }).joinToString("→"), fontSize = 11.sp, maxLines = 1) }
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 if (index == 0) {
@@ -657,7 +717,8 @@ fun FlightEntryScreen(onSaveSuccess: (String) -> Unit, vm: FlightLogViewModel, o
                                             TextButton(onClick = {
                                                 sectors.add(ChainedSector(
                                                     departure = last.arrival, arrival = last.departure,
-                                                    flightNo = lastFlightNo(last.arrival, last.departure)
+                                                    // Last number used on the reverse route, else the usual pair (BG355 -> BG356).
+                                                    flightNo = lastFlightNo(last.arrival, last.departure).ifBlank { returnFlightNo(last.flightNo).orEmpty() }
                                                 ))
                                             }) {
                                                 Icon(Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
