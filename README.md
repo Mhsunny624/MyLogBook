@@ -130,6 +130,14 @@ After changing a rule, update `docs/RULES.md` and the tests.
 
 Installed apps find the new release through the update check (`data/update/UpdateChecker.kt`), which reads the latest GitHub release.
 
+### Releasing from GitHub (no laptop needed)
+
+The **Release** workflow (`.github/workflows/release.yml`) can build, test, sign and publish a release on GitHub's servers.
+
+1. One time only, on the laptop with the key: run `powershell -ExecutionPolicy Bypass -File tools\upload-signing-secrets.ps1`. It uploads the key and its passwords as encrypted repository secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Keep two-factor sign-in on for the GitHub account: anyone with access to it could sign updates.
+2. For each release: bump `versionCode` and `versionName`, write the notes in `docs/RELEASE_NOTES.md`, push to `master`.
+3. On GitHub: **Actions → Release → Run workflow**. It stops if the version already exists or the APK is not signed with the MyLogBook certificate (SHA-256 `d511379d…1907`).
+
 Debug builds use the ID `com.mhsunny.mylogbook.debug`, so they install next to the released app.
 
 ## Tests
