@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -126,9 +127,9 @@ fun UpdateStatus(flow: UpdateFlow, showCheckButton: Boolean) {
                 Button(onClick = { flow.download(s.release) }, modifier = Modifier.fillMaxWidth()) { Text("Install update") }
             }
             is UpdateState.Downloading -> {
-                Text("Downloading version ${s.release.version}…", fontSize = 13.sp)
-                if (s.progress != null) LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
-                else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                val percent = s.progress?.let { " ${(it * 100).toInt()}%" }.orEmpty()
+                Text("Downloading version ${s.release.version}…$percent", fontSize = 13.sp)
+                DownloadProgress(s.progress)
             }
             is UpdateState.Ready -> {
                 if (UpdateInstaller.canInstall(context)) {
@@ -173,4 +174,12 @@ fun UpdateAvailableDialog(flow: UpdateFlow) {
             if (s !is UpdateState.Downloading) TextButton(onClick = { flow.dismiss() }) { Text("Later") }
         }
     )
+}
+
+/** Material 3 Expressive wavy bar for the update download; animates without a percentage until the size is known. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DownloadProgress(progress: Float?) {
+    if (progress != null) LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+    else LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
 }
