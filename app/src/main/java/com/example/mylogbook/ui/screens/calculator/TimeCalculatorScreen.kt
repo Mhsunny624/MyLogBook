@@ -86,7 +86,7 @@ fun TimeCalculatorScreen() {
         modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Time Calculator", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text("Time Calculator", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
 
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             listOf("Add / Subtract", "Between times").forEachIndexed { i, label ->
@@ -183,7 +183,7 @@ private fun SumCalculator() {
         }
     }
 
-    OutlinedButton(onClick = { rows.add(CalcRow()) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
+    OutlinedButton(onClick = { rows.add(CalcRow()) }, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text("Add another time")
@@ -196,7 +196,7 @@ private fun SumCalculator() {
         detail = total?.let { "${decimalHoursText(it)} hrs (decimal)" }
     )
 
-    OutlinedButton(
+    OutlinedButton(shapes = ButtonDefaults.shapes(), 
         onClick = {
             rows.clear(); rows.add(CalcRow()); rows.add(CalcRow())
             focusManager.clearFocus()
@@ -234,7 +234,7 @@ private fun BetweenTimesCalculator() {
         }
     )
 
-    OutlinedButton(
+    OutlinedButton(shapes = ButtonDefaults.shapes(), 
         onClick = { start = ""; end = ""; focusManager.clearFocus() },
         modifier = Modifier.fillMaxWidth()
     ) { Text("Clear") }

@@ -119,7 +119,7 @@ private fun UsdPayCard(e: UsdEstimate, month0: Int, groundedDays: Int = 0, dhcMi
     PayCardFrame {
         Text("Expected USD payment", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Text("$month flying + $prevMonth incidental", fontSize = 12.sp, color = Color.Gray)
-        Text(usd(e.rounded), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(usd(e.rounded), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
         if (e.roundStep > 0 && abs(e.rounded - e.total) > 0.004) {
             PayNote("Calculated ${money(e.total)}, rounded up to the next USD ${plain(e.roundStep)}")
         }
@@ -190,7 +190,7 @@ private fun TakaPayCard(t: TakaEstimate, tkPerHour: Double, hrPct: Double, speci
             return@PayCardFrame
         }
 
-        Text(tk(t.total), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(tk(t.total), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
         HorizontalDivider()
         PayLine(
             "Fixed salary & allowances", money(t.fixedTotal),

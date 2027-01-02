@@ -79,13 +79,15 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var themePreference by remember { mutableStateOf(prefs.getString("theme_pref", "System") ?: "System") }
+            // Wallpaper colours (Android 12+), on by default; Settings → Appearance.
+            var useWallpaperColors by remember { mutableStateOf(prefs.getBoolean("dynamic_color", true)) }
             val isDark = when (themePreference) {
                 "Dark" -> true
                 "Light" -> false
                 else -> isSystemInDarkTheme()
             }
 
-            BimanFlightLogTheme(darkTheme = isDark, dynamicColor = false) {
+            BimanFlightLogTheme(darkTheme = isDark, dynamicColor = useWallpaperColors) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     MainNavigationApp(
                         airlineName = "My Log Book",
@@ -94,6 +96,11 @@ class MainActivity : ComponentActivity() {
                         onThemeChange = { newTheme ->
                             prefs.edit { putString("theme_pref", newTheme) }
                             themePreference = newTheme
+                        },
+                        dynamicColor = useWallpaperColors,
+                        onDynamicColorChange = { on ->
+                            prefs.edit { putBoolean("dynamic_color", on) }
+                            useWallpaperColors = on
                         },
                         vm = vm
                     )

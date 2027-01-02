@@ -82,14 +82,14 @@ fun PaySettingsCard(prefs: SharedPreferences) {
                         Button(
                             onClick = { fields["pay_crew_type"] = type },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp),
+                            shapes = ButtonDefaults.shapes(),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                         ) { Text(type, fontWeight = FontWeight.Bold) }
                     } else {
                         OutlinedButton(
                             onClick = { fields["pay_crew_type"] = type },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(8.dp)
+                            shapes = ButtonDefaults.shapes()
                         ) { Text(type, color = MaterialTheme.colorScheme.onSurface) }
                     }
                 }
@@ -160,11 +160,11 @@ fun PaySettingsCard(prefs: SharedPreferences) {
                 OutlinedButton(
                     onClick = { PAY_RATE_KEYS.forEach { fields[it] = PAY_DEFAULTS[it] ?: "" } },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
+                    shapes = ButtonDefaults.shapes()
                 ) { Text("Reset rates to Biman defaults") }
             }
 
-            Button(
+            Button(shapes = ButtonDefaults.shapes(), 
                 onClick = {
                     val joining = formatJoiningDate(joiningDigits)
                     if (joining.isNotEmpty() && parseDayUtc(joining) == null) {

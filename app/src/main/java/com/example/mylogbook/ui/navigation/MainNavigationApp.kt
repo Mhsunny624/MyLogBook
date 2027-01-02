@@ -9,7 +9,17 @@ import android.content.SharedPreferences
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -18,15 +28,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,10 +45,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mylogbook.ui.components.StartupDialogs
 import com.example.mylogbook.ui.screens.calculator.TimeCalculatorScreen
@@ -55,10 +69,15 @@ fun MainNavigationApp(
     prefs: SharedPreferences,
     currentTheme: String,
     onThemeChange: (String) -> Unit,
+    dynamicColor: Boolean = true,
+    onDynamicColorChange: (Boolean) -> Unit = {},
     vm: FlightLogViewModel = viewModel()
 ) {
     val pagerState = rememberPagerState(pageCount = { 4 })
     val coroutineScope = rememberCoroutineScope()
+    // Page changes: a smooth spring without overshoot, so the pages don't bounce past the edge.
+    val pageSpec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    val labelSpec = spring<androidx.compose.ui.unit.IntSize>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
 
     var isAddOverlayVisible by remember { mutableStateOf(false) }
     var activeSubTab by remember { mutableStateOf("Entries") }
@@ -89,58 +108,61 @@ fun MainNavigationApp(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            floatingActionButton = {
-                if ((pagerState.currentPage == 0 || pagerState.currentPage == 1) && !isAddOverlayVisible) {
-                    ExtendedFloatingActionButton(
-                        onClick = {
-                            vm.logsBeingEdited = null
-                            isAddOverlayVisible = true
-                        },
-                        containerColor = Color(0xFF0077C2),
-                        contentColor = Color.White,
-                        icon = { Icon(Icons.Default.Edit, contentDescription = "Add") },
-                        text = { Text("Add", fontWeight = FontWeight.Bold) }
-                    )
-                }
-            },
+            // Material 3 Expressive floating toolbar: the four pages plus the Add button.
+            // One toolbar that never changes shape: the Add button is always there, and the
+            // highlighted page follows the tap straight away (not halfway through the page slide).
             bottomBar = {
-                NavigationBar {
-                    val navColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color.White,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = Color.Gray,
-                        unselectedTextColor = Color.Gray
-                    )
-
-                    NavigationBarItem(
-                        selected = pagerState.currentPage == 0,
-                        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
-                        label = { Text("Logbook") },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Logbook") },
-                        colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = pagerState.currentPage == 1,
-                        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
-                        label = { Text("Records") },
-                        icon = { Icon(Icons.Default.DateRange, contentDescription = "Records") },
-                        colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = pagerState.currentPage == 2,
-                        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(2) } },
-                        label = { Text("Calculator") },
-                        icon = { Icon(Icons.Default.Calculate, contentDescription = "Calculator") },
-                        colors = navColors
-                    )
-                    NavigationBarItem(
-                        selected = pagerState.currentPage == 3,
-                        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(3) } },
-                        label = { Text("Settings") },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                        colors = navColors
-                    )
+                val pages = listOf(
+                    Triple("Logbook", Icons.AutoMirrored.Filled.List, 0),
+                    Triple("Records", Icons.Default.DateRange, 1),
+                    Triple("Calculator", Icons.Default.Calculate, 2),
+                    Triple("Settings", Icons.Default.Settings, 3)
+                )
+                Box(
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    HorizontalFloatingToolbar(
+                        expanded = true,
+                        floatingActionButton = {
+                            FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = {
+                                vm.logsBeingEdited = null
+                                isAddOverlayVisible = true
+                            }) {
+                                Icon(Icons.Default.Add, contentDescription = "Add")
+                            }
+                        }
+                    ) {
+                        pages.forEach { (label, icon, page) ->
+                            val selected = pagerState.targetPage == page
+                            ToggleButton(
+                                checked = selected,
+                                onCheckedChange = {
+                                    if (pagerState.targetPage != page) {
+                                        coroutineScope.launch { pagerState.animateScrollToPage(page, animationSpec = pageSpec) }
+                                    }
+                                },
+                                colors = ToggleButtonDefaults.colors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.semantics { contentDescription = label }
+                            ) {
+                                Icon(icon, contentDescription = null)
+                                // The label slides in smoothly (no bounce) so the toolbar doesn't wobble.
+                                AnimatedVisibility(
+                                    visible = selected,
+                                    enter = expandHorizontally(labelSpec) + fadeIn(),
+                                    exit = shrinkHorizontally(labelSpec) + fadeOut()
+                                ) {
+                                    Text(label, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         ) { innerPadding ->
@@ -168,6 +190,8 @@ fun MainNavigationApp(
                         airlineName = airlineName,
                         currentTheme = currentTheme,
                         onThemeChange = onThemeChange,
+                        dynamicColor = dynamicColor,
+                        onDynamicColorChange = onDynamicColorChange,
                         vm = vm
                     )
                 }
@@ -176,8 +200,8 @@ fun MainNavigationApp(
 
         androidx.compose.animation.AnimatedVisibility(
             visible = isAddOverlayVisible,
-            enter = androidx.compose.animation.slideInVertically(initialOffsetY = { it }),
-            exit = androidx.compose.animation.slideOutVertically(targetOffsetY = { it }),
+            enter = androidx.compose.animation.slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it }),
+            exit = androidx.compose.animation.slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(), targetOffsetY = { it }),
             modifier = Modifier.fillMaxSize()
         ) {
             Surface(

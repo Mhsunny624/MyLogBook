@@ -79,7 +79,9 @@ fun SettingsScreen(
     airlineName: String,
     currentTheme: String,
     onThemeChange: (String) -> Unit,
-    vm: FlightLogViewModel
+    vm: FlightLogViewModel,
+    dynamicColor: Boolean = true,
+    onDynamicColorChange: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val allLogs by vm.allLogs.collectAsState()
@@ -225,7 +227,7 @@ fun SettingsScreen(
         modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Text("Settings", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text("Settings", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
 
         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -242,9 +244,9 @@ fun SettingsScreen(
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = Color.White
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 ),
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                                shapes = ButtonDefaults.shapes()
                             ) {
                                 Text(themeOption, fontWeight = FontWeight.Bold)
                             }
@@ -252,11 +254,21 @@ fun SettingsScreen(
                             OutlinedButton(
                                 onClick = { onThemeChange(themeOption) },
                                 modifier = Modifier.weight(1f),
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                                shapes = ButtonDefaults.shapes()
                             ) {
                                 Text(themeOption, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
+                    }
+                }
+                // Material You: take the app's colours from the phone's wallpaper (Android 12+).
+                if (com.example.mylogbook.ui.theme.dynamicColorSupported) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Wallpaper colours", fontWeight = FontWeight.SemiBold)
+                            Text("Match the app's colours to your phone's wallpaper", fontSize = 12.sp, color = Color.Gray)
+                        }
+                        androidx.compose.material3.Switch(checked = dynamicColor, onCheckedChange = onDynamicColorChange)
                     }
                 }
             }
@@ -289,7 +301,7 @@ fun SettingsScreen(
                     )
                 }
 
-                Button(
+                Button(shapes = ButtonDefaults.shapes(), 
                     onClick = {
                         prefs.edit {
                             putString("profile_name", name)
@@ -340,7 +352,7 @@ fun SettingsScreen(
                     Text("Keeps FlightLogAutoBackup.json plus one dated copy per day for 14 days.", fontSize = 12.sp, color = Color.Gray)
                 }
 
-                Button(
+                Button(shapes = ButtonDefaults.shapes(), 
                     onClick = { folderPickerLauncher.launch(null) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = if (currentFolder.isNullOrEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary)
@@ -349,8 +361,8 @@ fun SettingsScreen(
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { backupLauncher.launch("crew_logbook_manual_backup.json") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp)) { Text("Manual Backup") }
-                    OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp)) { Text("📂 Restore") }
+                    OutlinedButton(onClick = { backupLauncher.launch("crew_logbook_manual_backup.json") }, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) { Text("Manual Backup") }
+                    OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) { Text("📂 Restore") }
                 }
             }
         }
@@ -395,7 +407,7 @@ fun SettingsScreen(
                         pdfLauncher.launch("Logbook_Report_${exportYear}_${exportMonth}.pdf")
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text("Export Monthly Report (PDF)")
                 }
@@ -414,7 +426,7 @@ fun SettingsScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text("Send Test Expiry Notification Now")
                 }

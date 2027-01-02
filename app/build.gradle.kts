@@ -25,8 +25,8 @@ android {
         minSdk = 24  // Android 7.0+: required by Material 3 1.5 (Expressive)
         targetSdk = 37
         // Bump both for every GitHub release (versionCode must always increase).
-        versionCode = 14
-        versionName = "1.0.13"
+        versionCode = 15
+        versionName = "1.0.14"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -64,6 +64,13 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// Material 3 Expressive APIs (floating toolbar, toggle buttons, shape-morphing buttons, wavy indicators).
+kotlin {
+    compilerOptions {
+        optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     }
 }
 

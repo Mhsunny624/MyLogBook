@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Sick
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -367,7 +368,7 @@ fun FlightEntryScreen(onSaveSuccess: (String) -> Unit, vm: FlightLogViewModel, o
     Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
         Text(
             text = if (vm.logsBeingEdited != null) "Edit Log Entry" else "New Log Entry",
-            fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+            fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 8.dp)
         )
 
@@ -760,7 +761,7 @@ fun FlightEntryScreen(onSaveSuccess: (String) -> Unit, vm: FlightLogViewModel, o
                                     }
                                     val dutyFromTimes = dutyOnTime.length == 4 && isValidTime(dutyOnTime) && dutyOffTime.length == 4 && isValidTime(dutyOffTime)
                                     Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        FilledTonalButton(
+                                        FilledTonalButton(shapes = ButtonDefaults.shapes(), 
                                             onClick = {
                                                 // Duty On is always based on the SCHEDULED departure (delays don't move report time).
                                                 val schedDep = sectors.firstOrNull()?.schedDep ?: ""

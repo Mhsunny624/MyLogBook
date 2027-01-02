@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -118,13 +122,16 @@ fun UpdateStatus(flow: UpdateFlow, showCheckButton: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (val s = flow.state) {
             UpdateState.Idle -> {}
-            UpdateState.Checking -> Text("Checking for updates…", fontSize = 13.sp, color = Color.Gray)
+            UpdateState.Checking -> androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                LoadingIndicator(modifier = androidx.compose.ui.Modifier.size(28.dp))
+                Text("Checking for updates…", fontSize = 13.sp, color = Color.Gray, modifier = androidx.compose.ui.Modifier.padding(start = 8.dp))
+            }
             UpdateState.UpToDate -> Text("✅ You're up to date.", fontSize = 13.sp, color = Color(0xFF4CAF50), fontWeight = FontWeight.SemiBold)
             is UpdateState.Available -> {
                 Text("Version ${s.release.version} is available", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 val notes = shortNotes(s.release.notes)
                 if (notes.isNotBlank()) Text(notes, fontSize = 12.sp, color = Color.Gray, lineHeight = 16.sp)
-                Button(onClick = { flow.download(s.release) }, modifier = Modifier.fillMaxWidth()) { Text("Install update") }
+                Button(shapes = ButtonDefaults.shapes(), onClick = { flow.download(s.release) }, modifier = Modifier.fillMaxWidth()) { Text("Install update") }
             }
             is UpdateState.Downloading -> {
                 val percent = s.progress?.let { " ${(it * 100).toInt()}%" }.orEmpty()
@@ -134,21 +141,21 @@ fun UpdateStatus(flow: UpdateFlow, showCheckButton: Boolean) {
             is UpdateState.Ready -> {
                 if (UpdateInstaller.canInstall(context)) {
                     Text("Downloaded. Tap Install, then Update on the next screen. Your entries are kept.", fontSize = 13.sp)
-                    Button(onClick = { flow.install(s) }, modifier = Modifier.fillMaxWidth()) { Text("Install version ${s.release.version}") }
+                    Button(shapes = ButtonDefaults.shapes(), onClick = { flow.install(s) }, modifier = Modifier.fillMaxWidth()) { Text("Install version ${s.release.version}") }
                 } else {
                     Text("One-time step: allow MyLogBook to install apps (turn the switch on), come back, then tap Install.", fontSize = 13.sp)
-                    OutlinedButton(onClick = { UpdateInstaller.openInstallPermissionSettings(context) }, modifier = Modifier.fillMaxWidth()) { Text("Open setting") }
-                    Button(onClick = { flow.install(s) }, modifier = Modifier.fillMaxWidth()) { Text("Install version ${s.release.version}") }
+                    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { UpdateInstaller.openInstallPermissionSettings(context) }, modifier = Modifier.fillMaxWidth()) { Text("Open setting") }
+                    Button(shapes = ButtonDefaults.shapes(), onClick = { flow.install(s) }, modifier = Modifier.fillMaxWidth()) { Text("Install version ${s.release.version}") }
                 }
             }
             is UpdateState.Failed -> {
                 Text("⚠️ ${s.message}", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
-                s.release?.let { r -> OutlinedButton(onClick = { flow.download(r) }, modifier = Modifier.fillMaxWidth()) { Text("Try again") } }
+                s.release?.let { r -> OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { flow.download(r) }, modifier = Modifier.fillMaxWidth()) { Text("Try again") } }
             }
         }
         if (showCheckButton && flow.state !is UpdateState.Downloading && flow.state !is UpdateState.Checking &&
             flow.state !is UpdateState.Available && flow.state !is UpdateState.Ready) {
-            OutlinedButton(onClick = { flow.check() }, modifier = Modifier.fillMaxWidth()) { Text("Check for updates") }
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { flow.check() }, modifier = Modifier.fillMaxWidth()) { Text("Check for updates") }
         }
     }
 }

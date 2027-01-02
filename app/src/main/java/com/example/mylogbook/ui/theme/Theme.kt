@@ -3,7 +3,10 @@ package com.example.mylogbook.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -13,23 +16,28 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
+// Our own blue-on-dark look, used when wallpaper colours are off or not supported (Android 11 and older).
 private val DarkColorScheme = darkColorScheme(
     primary = SkyBlueText,
-    primaryContainer = DeepOceanBanner, // Kills the purple on the Route Banner
+    onPrimary = DarkBlueText,
+    primaryContainer = DeepOceanBanner,
+    onPrimaryContainer = androidx.compose.ui.graphics.Color.White,
     secondary = SkyBlueText,
-    secondaryContainer = SlateGrayCard, // Kills the purple on the Stat Cards
+    secondaryContainer = SlateGrayCard,
     tertiary = SkyBlueText,
-    tertiaryContainer = SlateGrayCard,  // Kills the purple on the toggle buttons
+    tertiaryContainer = SlateGrayCard,
     background = MidnightBlack,
     surface = CharcoalSurface,
-    surfaceVariant = SlateGrayCard      // Kills the purple on the roster list items
+    surfaceVariant = SlateGrayCard
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = DeepOceanBanner,
     primaryContainer = SkyBlueText,
+    onPrimaryContainer = DarkBlueText,
     secondary = DeepOceanBanner,
     secondaryContainer = LightCard,
     background = LightSurface,
@@ -37,14 +45,27 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = LightCard
 )
 
+/** Material 3 Expressive: rounder, softer corners on cards, buttons and sheets. */
+private val ExpressiveShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp)
+)
+
+/** True when the phone can supply wallpaper-based colours (Android 12+). */
+val dynamicColorSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
 @Composable
 fun BimanFlightLogTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // Must stay false to block Android's default colors!
+    /** Use the phone's wallpaper colours (Android 12+); Settings → Appearance. */
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        dynamicColor && dynamicColorSupported -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
@@ -61,8 +82,11 @@ fun BimanFlightLogTheme(
         }
     }
 
-    MaterialTheme(
+    // Expressive theme: springier motion everywhere that uses the theme's motion scheme.
+    MaterialExpressiveTheme(
         colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
+        shapes = ExpressiveShapes,
         typography = Typography,
         content = content
     )

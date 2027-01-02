@@ -46,7 +46,7 @@ fun RecordsScreen(vm: FlightLogViewModel, title: String, allowedTypes: List<Stri
     val logsByDate = sortedLogs.groupBy { it.flightDate }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
+        Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
         OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, label = { Text("Search records...") }, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), singleLine = true)
 
         if (sortedLogs.isEmpty()) Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No entries found.", color = Color.Gray) }
