@@ -22,7 +22,7 @@ android {
     defaultConfig {
         // Never change once released: Android identifies the installed app by this ID.
         applicationId = "com.mhsunny.mylogbook"
-        minSdk = 23
+        minSdk = 24  // Android 7.0+: required by Material 3 1.5 (Expressive)
         targetSdk = 37
         // Bump both for every GitHub release (versionCode must always increase).
         versionCode = 14
