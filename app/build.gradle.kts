@@ -25,8 +25,8 @@ android {
         minSdk = 24  // Android 7.0+: required by Material 3 1.5 (Expressive)
         targetSdk = 37
         // Bump both for every GitHub release (versionCode must always increase).
-        versionCode = 15
-        versionName = "1.0.14"
+        versionCode = 16
+        versionName = "1.0.15"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

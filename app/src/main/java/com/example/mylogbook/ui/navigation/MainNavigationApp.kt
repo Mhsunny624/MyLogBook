@@ -11,6 +11,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -19,6 +20,8 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -148,8 +151,12 @@ fun MainNavigationApp(
                                     checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                modifier = Modifier.semantics { contentDescription = label }
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                // Fixed widths: the selected pill is always 124 dp and the others 52 dp, so the
+                                // toolbar keeps the same total width and never slides sideways when pages change.
+                                modifier = Modifier
+                                    .width(buttonWidth(selected))
+                                    .semantics { contentDescription = label }
                             ) {
                                 Icon(icon, contentDescription = null)
                                 // The label slides in smoothly (no bounce) so the toolbar doesn't wobble.
@@ -158,7 +165,7 @@ fun MainNavigationApp(
                                     enter = expandHorizontally(labelSpec) + fadeIn(),
                                     exit = shrinkHorizontally(labelSpec) + fadeOut()
                                 ) {
-                                    Text(label, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
+                                    Text(label, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
                                 }
                             }
                         }
@@ -228,3 +235,15 @@ fun MainNavigationApp(
         StartupDialogs(prefs)
     }
 }
+
+/**
+ * Width of a toolbar page button: 124 dp when selected, 52 dp otherwise. The selected button grows
+ * while the previous one shrinks with the same spring, so the toolbar's total width stays constant.
+ */
+@Composable
+private fun buttonWidth(selected: Boolean): androidx.compose.ui.unit.Dp =
+    animateDpAsState(
+        targetValue = if (selected) 124.dp else 52.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+        label = "toolbarButtonWidth"
+    ).value
